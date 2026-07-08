@@ -1,0 +1,166 @@
+{
+  "generated_at_utc": "2026-07-07T09:03:59.450724+00:00",
+  "departure_time_utc": "2026-07-07T09:03:46.917599+00:00",
+  "base_speed_kn": 16.0,
+  "route": [
+    {
+      "name": "Rotterdam",
+      "country": "NL",
+      "lat": 51.9244,
+      "lon": 4.4777
+    },
+    {
+      "name": "Strait of Gibraltar",
+      "country": "waypoint",
+      "lat": 35.95,
+      "lon": -5.6
+    },
+    {
+      "name": "Port Said",
+      "country": "EG",
+      "lat": 31.2653,
+      "lon": 32.3019
+    },
+    {
+      "name": "Suez",
+      "country": "EG",
+      "lat": 29.9668,
+      "lon": 32.5498
+    },
+    {
+      "name": "Jeddah",
+      "country": "SA",
+      "lat": 21.5433,
+      "lon": 39.1728
+    },
+    {
+      "name": "Nhava Sheva / JNPT",
+      "country": "IN",
+      "lat": 18.949,
+      "lon": 72.9525
+    }
+  ],
+  "legs": [
+    {
+      "from": "Rotterdam",
+      "to": "Strait of Gibraltar",
+      "midpoint": {
+        "lat": 43.9372,
+        "lon": -0.5612
+      },
+      "raw_distance_nm": 1051.1,
+      "correction_factor": 1.06,
+      "distance_nm": 1114.2,
+      "wave_height_m": 1.2,
+      "wave_fallback_used": true,
+      "wind_speed_kn": 1.8,
+      "wind_fallback_used": false,
+      "weather_factor": 0.95,
+      "effective_speed_kn": 15.2,
+      "sailing_hours": 73.3,
+      "congestion_wait_hours": 0.0,
+      "leg_time_hours": 73.3,
+      "leg_departure_utc": "2026-07-07T15:03:46.917599+00:00",
+      "arrival_before_wait_utc": "2026-07-10T16:21:49.727846+00:00",
+      "node_arrival_utc": "2026-07-10T16:21:49.727846+00:00"
+    },
+    {
+      "from": "Strait of Gibraltar",
+      "to": "Port Said",
+      "midpoint": {
+        "lat": 33.6076,
+        "lon": 13.351
+      },
+      "raw_distance_nm": 1904.0,
+      "correction_factor": 1.03,
+      "distance_nm": 1961.1,
+      "wave_height_m": 0.5,
+      "wave_fallback_used": false,
+      "wind_speed_kn": 2.9,
+      "wind_fallback_used": false,
+      "weather_factor": 1.0,
+      "effective_speed_kn": 16.0,
+      "sailing_hours": 122.57,
+      "congestion_wait_hours": 18.0,
+      "leg_time_hours": 140.57,
+      "leg_departure_utc": "2026-07-10T16:21:49.727846+00:00",
+      "arrival_before_wait_utc": "2026-07-15T18:56:05.762019+00:00",
+      "node_arrival_utc": "2026-07-16T12:56:05.762019+00:00"
+    },
+    {
+      "from": "Port Said",
+      "to": "Suez",
+      "midpoint": {
+        "lat": 30.6161,
+        "lon": 32.4258
+      },
+      "raw_distance_nm": 79.0,
+      "correction_factor": 1.15,
+      "distance_nm": 90.9,
+      "wave_height_m": 1.2,
+      "wave_fallback_used": true,
+      "wind_speed_kn": 5.6,
+      "wind_fallback_used": false,
+      "weather_factor": 0.95,
+      "effective_speed_kn": 15.2,
+      "sailing_hours": 5.98,
+      "congestion_wait_hours": 12.0,
+      "leg_time_hours": 17.98,
+      "leg_departure_utc": "2026-07-16T12:56:05.762019+00:00",
+      "arrival_before_wait_utc": "2026-07-16T18:54:44.967153+00:00",
+      "node_arrival_utc": "2026-07-17T06:54:44.967153+00:00"
+    },
+    {
+      "from": "Suez",
+      "to": "Jeddah",
+      "midpoint": {
+        "lat": 25.755,
+        "lon": 35.8613
+      },
+      "raw_distance_nm": 619.4,
+      "correction_factor": 1.05,
+      "distance_nm": 650.3,
+      "wave_height_m": 0.48,
+      "wave_fallback_used": false,
+      "wind_speed_kn": 9.5,
+      "wind_fallback_used": false,
+      "weather_factor": 1.0,
+      "effective_speed_kn": 16.0,
+      "sailing_hours": 40.65,
+      "congestion_wait_hours": 0.0,
+      "leg_time_hours": 40.65,
+      "leg_departure_utc": "2026-07-17T06:54:44.967153+00:00",
+      "arrival_before_wait_utc": "2026-07-18T23:33:33.634082+00:00",
+      "node_arrival_utc": "2026-07-18T23:33:33.634082+00:00"
+    },
+    {
+      "from": "Jeddah",
+      "to": "Nhava Sheva / JNPT",
+      "midpoint": {
+        "lat": 20.2462,
+        "lon": 56.0627
+      },
+      "raw_distance_nm": 1905.6,
+      "correction_factor": 1.08,
+      "distance_nm": 2058.0,
+      "wave_height_m": 1.2,
+      "wave_fallback_used": true,
+      "wind_speed_kn": 10.8,
+      "wind_fallback_used": false,
+      "weather_factor": 0.95,
+      "effective_speed_kn": 15.2,
+      "sailing_hours": 135.4,
+      "congestion_wait_hours": 10.0,
+      "leg_time_hours": 145.4,
+      "leg_departure_utc": "2026-07-18T23:33:33.634082+00:00",
+      "arrival_before_wait_utc": "2026-07-24T14:57:21.445707+00:00",
+      "node_arrival_utc": "2026-07-25T00:57:21.445707+00:00"
+    }
+  ],
+  "totals": {
+    "total_distance_nm": 5874.5,
+    "total_voyage_hours": 423.89,
+    "total_voyage_days": 17.66,
+    "final_eta_utc": "2026-07-25T00:57:21.445707+00:00"
+  }
+}

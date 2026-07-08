@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ship ETA Dashboard — Rotterdam to JNPT</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" />
+<link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700&display=swap">
+<style>
+  /* Design system: Data-Dense Dashboard (ui-ux-pro-max)
+     Primary navy + sky-blue accent, monospace headings/data, sans body. */
+  :root {
+    --color-primary: #0F172A;
+    --color-on-primary: #FFFFFF;
+    --color-secondary: #334155;
+    --color-accent: #0369A1;
+    --color-accent-soft: #E0F2FE;
+    --color-background: #F8FAFC;
+    --color-foreground: #020617;
+    --color-muted: #EEF2F6;
+    --color-muted-fg: #64748B;
+    --color-border: #E2E8F0;
+    --color-success: #059669;
+    --color-success-soft: #ECFDF5;
+    --color-warning: #B45309;
+    --color-warning-soft: #FFFBEB;
+    --font-heading: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-body: 'Fira Sans', system-ui, -apple-system, sans-serif;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.08);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: var(--font-body);
+    color: var(--color-foreground);
+    background: var(--color-background);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body { display: flex; overflow: hidden; }
+
+  a { color: var(--color-accent); }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Layout ---------- */
+  #app { display: flex; width: 100%; height: 100%; }
+
+  #sidebar {
+    width: 380px;
+    min-width: 380px;
+    height: 100%;
+    background: var(--color-on-primary);
+    border-right: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    z-index: 500;
+  }
+
+  #map-pane { flex: 1; position: relative; min-width: 0; }
+  #map { position: absolute; inset: 0; }
+
+  /* ---------- Sidebar header ---------- */
+  .sidebar-header {
+    padding: 20px 20px 16px;
+    border-bottom: 1px solid var(--color-border);
+    flex-shrink: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-heading);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--color-accent);
+    text-transform: uppercase;
+  }
+
+  .brand i { font-size: 16px; }
+
+  .route-title {
+    margin: 10px 0 0;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--color-primary);
+    line-height: 1.4;
+  }
+
+  .route-subtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    color: var(--color-muted-fg);
+  }
+
+  /* ---------- KPI grid ---------- */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--color-border);
+    flex-shrink: 0;
+  }
+
+  .kpi-card {
+    grid-column: span 2;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+  }
+
+  .kpi-card .kpi-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #94A3B8;
+  }
+
+  .kpi-card .kpi-value {
+    margin-top: 6px;
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+  }
+
+  .kpi-mini {
+    background: var(--color-muted);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+
+  .kpi-mini .kpi-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-muted-fg);
+  }
+
+  .kpi-mini .kpi-value {
+    margin-top: 4px;
+    font-family: var(--font-heading);
+    font-size: 14.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-primary);
+  }
+
+  /* ---------- Itinerary list ---------- */
+  .itinerary-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px 8px;
+    flex-shrink: 0;
+  }
+
+  .itinerary-heading span {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-muted-fg);
+  }
+
+  #itinerary {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 12px 16px;
+  }
+
+  .itinerary-item {
+    width: 100%;
+    display: flex;
+    gap: 12px;
+    text-align: left;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    padding: 10px 8px;
+    margin-bottom: 2px;
+    cursor: pointer;
+    font-family: inherit;
+    color: inherit;
+    transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
+  }
+
+  .itinerary-item:hover { background: var(--color-muted); }
+
+  .itinerary-item.active {
+    background: var(--color-accent-soft);
+    border-color: #BAE6FD;
+  }
+
+  .itinerary-marker {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-heading);
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .itinerary-item.active .itinerary-marker { background: var(--color-accent); }
+
+  .itinerary-body { min-width: 0; flex: 1; }
+
+  .itinerary-row1 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .itinerary-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--color-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .itinerary-time {
+    flex-shrink: 0;
+    font-family: var(--font-heading);
+    font-size: 11.5px;
+    color: var(--color-muted-fg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .itinerary-meta {
+    margin-top: 3px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    font-size: 11.5px;
+    color: var(--color-muted-fg);
+  }
+
+  .itinerary-meta .meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .itinerary-meta i { font-size: 13px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-top: 6px;
+  }
+
+  .badge-live { background: var(--color-success-soft); color: var(--color-success); }
+  .badge-fallback { background: var(--color-warning-soft); color: var(--color-warning); }
+  .badge i { font-size: 11px; }
+
+  /* ---------- Leaflet popup restyle ---------- */
+  .leaflet-popup-content-wrapper {
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    padding: 0;
+  }
+  .leaflet-popup-content { margin: 0; width: 250px !important; }
+  .leaflet-popup-tip { box-shadow: none; }
+
+  .popup-card { font-family: var(--font-body); }
+  .popup-header {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    padding: 10px 14px;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .popup-header i { font-size: 15px; color: #7DD3FC; }
+  .popup-title { font-size: 13.5px; font-weight: 600; }
+  .popup-country {
+    font-size: 10.5px;
+    color: #94A3B8;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .popup-body { padding: 10px 14px 12px; }
+  .popup-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 12.5px;
+    color: var(--color-secondary);
+    border-bottom: 1px dashed var(--color-border);
+  }
+  .popup-row:last-of-type { border-bottom: none; }
+  .popup-row .label { display: flex; align-items: center; gap: 6px; color: var(--color-muted-fg); }
+  .popup-row .label i { font-size: 14px; color: var(--color-accent); }
+  .popup-row .value {
+    font-family: var(--font-heading);
+    font-weight: 600;
+    color: var(--color-primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Leaflet control tweaks ---------- */
+  .leaflet-control-zoom a { border-radius: var(--radius-sm) !important; }
+
+  /* ---------- Scrollbar ---------- */
+  #itinerary::-webkit-scrollbar { width: 8px; }
+  #itinerary::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 999px; }
+
+  /* ---------- Reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    .itinerary-item { transition: none; }
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 768px) {
+    #app { flex-direction: column; }
+    #sidebar {
+      width: 100%;
+      min-width: 0;
+      height: 46%;
+      border-right: none;
+      border-bottom: 1px solid var(--color-border);
+    }
+    #map-pane { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand"><i class="ph-fill ph-anchor-simple"></i> Ship ETA Dashboard</div>
+      <h1 class="route-title">Rotterdam &rarr; Nhava Sheva / JNPT</h1>
+      <p class="route-subtitle" id="generated-at">--</p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label"><i class="ph ph-flag-checkered"></i> Predicted ETA (UTC)</div>
+        <div class="kpi-value" id="final-eta">--</div>
+      </div>
+      <div class="kpi-mini">
+        <div class="kpi-label"><i class="ph ph-ruler"></i> Distance</div>
+        <div class="kpi-value" id="total-distance">--</div>
+      </div>
+      <div class="kpi-mini">
+        <div class="kpi-label"><i class="ph ph-clock-countdown"></i> Voyage time</div>
+        <div class="kpi-value" id="total-days">--</div>
+      </div>
+      <div class="kpi-mini" style="grid-column: span 2;">
+        <div class="kpi-label"><i class="ph ph-navigation-arrow"></i> Departure (UTC)</div>
+        <div class="kpi-value" id="departure-time">--</div>
+      </div>
+    </div>
+
+    <div class="itinerary-heading">
+      <span>Itinerary</span>
+      <span id="node-count">--</span>
+    </div>
+    <div id="itinerary"></div>
+  </aside>
+
+  <div id="map-pane">
+    <div id="map"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // Data is embedded inline (not fetched from eta_result.json) so this file
+  // works when opened directly via file:// without hitting browser CORS
+  // restrictions on local fetch(). Content is identical to eta_result.json
+  // at the time eta_predictor.py generated this dashboard.
+  const ETA_DATA = {"generated_at_utc": "2026-07-07T09:03:59.450724+00:00", "departure_time_utc": "2026-07-07T09:03:46.917599+00:00", "base_speed_kn": 16.0, "route": [{"name": "Rotterdam", "country": "NL", "lat": 51.9244, "lon": 4.4777}, {"name": "Strait of Gibraltar", "country": "waypoint", "lat": 35.95, "lon": -5.6}, {"name": "Port Said", "country": "EG", "lat": 31.2653, "lon": 32.3019}, {"name": "Suez", "country": "EG", "lat": 29.9668, "lon": 32.5498}, {"name": "Jeddah", "country": "SA", "lat": 21.5433, "lon": 39.1728}, {"name": "Nhava Sheva / JNPT", "country": "IN", "lat": 18.949, "lon": 72.9525}], "legs": [{"from": "Rotterdam", "to": "Strait of Gibraltar", "midpoint": {"lat": 43.9372, "lon": -0.5612}, "raw_distance_nm": 1051.1, "correction_factor": 1.06, "distance_nm": 1114.2, "wave_height_m": 1.2, "wave_fallback_used": true, "wind_speed_kn": 1.8, "wind_fallback_used": false, "weather_factor": 0.95, "effective_speed_kn": 15.2, "sailing_hours": 73.3, "congestion_wait_hours": 0.0, "leg_time_hours": 73.3, "leg_departure_utc": "2026-07-07T15:03:46.917599+00:00", "arrival_before_wait_utc": "2026-07-10T16:21:49.727846+00:00", "node_arrival_utc": "2026-07-10T16:21:49.727846+00:00"}, {"from": "Strait of Gibraltar", "to": "Port Said", "midpoint": {"lat": 33.6076, "lon": 13.351}, "raw_distance_nm": 1904.0, "correction_factor": 1.03, "distance_nm": 1961.1, "wave_height_m": 0.5, "wave_fallback_used": false, "wind_speed_kn": 2.9, "wind_fallback_used": false, "weather_factor": 1.0, "effective_speed_kn": 16.0, "sailing_hours": 122.57, "congestion_wait_hours": 18.0, "leg_time_hours": 140.57, "leg_departure_utc": "2026-07-10T16:21:49.727846+00:00", "arrival_before_wait_utc": "2026-07-15T18:56:05.762019+00:00", "node_arrival_utc": "2026-07-16T12:56:05.762019+00:00"}, {"from": "Port Said", "to": "Suez", "midpoint": {"lat": 30.6161, "lon": 32.4258}, "raw_distance_nm": 79.0, "correction_factor": 1.15, "distance_nm": 90.9, "wave_height_m": 1.2, "wave_fallback_used": true, "wind_speed_kn": 5.6, "wind_fallback_used": false, "weather_factor": 0.95, "effective_speed_kn": 15.2, "sailing_hours": 5.98, "congestion_wait_hours": 12.0, "leg_time_hours": 17.98, "leg_departure_utc": "2026-07-16T12:56:05.762019+00:00", "arrival_before_wait_utc": "2026-07-16T18:54:44.967153+00:00", "node_arrival_utc": "2026-07-17T06:54:44.967153+00:00"}, {"from": "Suez", "to": "Jeddah", "midpoint": {"lat": 25.755, "lon": 35.8613}, "raw_distance_nm": 619.4, "correction_factor": 1.05, "distance_nm": 650.3, "wave_height_m": 0.48, "wave_fallback_used": false, "wind_speed_kn": 9.5, "wind_fallback_used": false, "weather_factor": 1.0, "effective_speed_kn": 16.0, "sailing_hours": 40.65, "congestion_wait_hours": 0.0, "leg_time_hours": 40.65, "leg_departure_utc": "2026-07-17T06:54:44.967153+00:00", "arrival_before_wait_utc": "2026-07-18T23:33:33.634082+00:00", "node_arrival_utc": "2026-07-18T23:33:33.634082+00:00"}, {"from": "Jeddah", "to": "Nhava Sheva / JNPT", "midpoint": {"lat": 20.2462, "lon": 56.0627}, "raw_distance_nm": 1905.6, "correction_factor": 1.08, "distance_nm": 2058.0, "wave_height_m": 1.2, "wave_fallback_used": true, "wind_speed_kn": 10.8, "wind_fallback_used": false, "weather_factor": 0.95, "effective_speed_kn": 15.2, "sailing_hours": 135.4, "congestion_wait_hours": 10.0, "leg_time_hours": 145.4, "leg_departure_utc": "2026-07-18T23:33:33.634082+00:00", "arrival_before_wait_utc": "2026-07-24T14:57:21.445707+00:00", "node_arrival_utc": "2026-07-25T00:57:21.445707+00:00"}], "totals": {"total_distance_nm": 5874.5, "total_voyage_hours": 423.89, "total_voyage_days": 17.66, "final_eta_utc": "2026-07-25T00:57:21.445707+00:00"}};
+
+  const route = ETA_DATA.route;
+  const legs = ETA_DATA.legs;
+  const totals = ETA_DATA.totals;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function fmtUTC(iso) {
+    return new Date(iso).toUTCString().replace(' GMT', ' UTC');
+  }
+
+  // ---- KPI cards ----
+  document.getElementById('generated-at').textContent =
+    'Generated ' + fmtUTC(ETA_DATA.generated_at_utc);
+  document.getElementById('final-eta').textContent = fmtUTC(totals.final_eta_utc);
+  document.getElementById('total-distance').textContent = totals.total_distance_nm.toLocaleString() + ' nm';
+  document.getElementById('total-days').textContent = totals.total_voyage_days + ' d';
+  document.getElementById('departure-time').textContent = fmtUTC(ETA_DATA.departure_time_utc);
+  document.getElementById('node-count').textContent = route.length + ' stops';
+
+  // ---- Map ----
+  const coords = route.map(n => [n.lat, n.lon]);
+  const map = L.map('map', { zoomControl: true });
+
+  // Light, low-chroma basemap so the route line and markers stay the focal point.
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+    subdomains: 'abcd',
+    maxZoom: 19,
+  }).addTo(map);
+
+  L.polyline(coords, { color: '#0369A1', weight: 3, opacity: 0.85, dashArray: '1 8', lineCap: 'round' }).addTo(map);
+
+  function nodeIcon(index, active) {
+    return L.divIcon({
+      className: '',
+      html: `<div style="
+          width:28px;height:28px;border-radius:50%;
+          background:${active ? '#0369A1' : '#0F172A'};
+          color:#fff;display:flex;align-items:center;justify-content:center;
+          font-family:'Fira Code',monospace;font-size:12px;font-weight:600;
+          box-shadow:0 1px 3px rgba(15,23,42,0.35);
+          border:2px solid #fff;">${index + 1}</div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+      popupAnchor: [0, -16],
+    });
+  }
+
+  function popupHtml(node, i) {
+    if (i === 0) {
+      return `
+        <div class="popup-card">
+          <div class="popup-header"><i class="ph-fill ph-navigation-arrow"></i>
+            <div><div class="popup-title">${node.name}</div><div class="popup-country">${node.country || ''}</div></div>
+          </div>
+          <div class="popup-body">
+            <div class="popup-row"><span class="label"><i class="ph ph-clock"></i>Departure</span>
+              <span class="value">${fmtUTC(ETA_DATA.departure_time_utc)}</span></div>
+          </div>
+        </div>`;
+    }
+    const leg = legs[i - 1];
+    const isFallback = leg.wave_fallback_used || leg.wind_fallback_used;
+    const badge = isFallback
+      ? `<span class="badge badge-fallback"><i class="ph-fill ph-warning-circle"></i>Estimated weather</span>`
+      : `<span class="badge badge-live"><i class="ph-fill ph-broadcast"></i>Live weather</span>`;
+    return `
+      <div class="popup-card">
+        <div class="popup-header"><i class="ph-fill ph-map-pin"></i>
+          <div><div class="popup-title">${node.name}</div><div class="popup-country">${node.country || ''}</div></div>
+        </div>
+        <div class="popup-body">
+          <div class="popup-row"><span class="label"><i class="ph ph-clock"></i>Arrival</span>
+            <span class="value">${fmtUTC(leg.node_arrival_utc)}</span></div>
+          <div class="popup-row"><span class="label"><i class="ph ph-ruler"></i>Leg distance</span>
+            <span class="value">${leg.distance_nm} nm</span></div>
+          <div class="popup-row"><span class="label"><i class="ph ph-waves"></i>Wave height</span>
+            <span class="value">${leg.wave_height_m} m</span></div>
+          <div class="popup-row"><span class="label"><i class="ph ph-wind"></i>Wind speed</span>
+            <span class="value">${leg.wind_speed_kn} kn</span></div>
+          <div class="popup-row"><span class="label"><i class="ph ph-gauge"></i>Effective speed</span>
+            <span class="value">${leg.effective_speed_kn} kn</span></div>
+          <div class="popup-row"><span class="label"><i class="ph ph-hourglass-medium"></i>Congestion wait</span>
+            <span class="value">${leg.congestion_wait_hours} h</span></div>
+          ${badge}
+        </div>
+      </div>`;
+  }
+
+  const markers = [];
+  route.forEach((node, i) => {
+    const marker = L.marker([node.lat, node.lon], { icon: nodeIcon(i, false) }).addTo(map);
+    marker.bindPopup(popupHtml(node, i));
+    marker.on('click', () => setActive(i));
+    markers.push(marker);
+  });
+
+  // ---- Sidebar itinerary (mirrors the map data; clicking flies to the node) ----
+  const itineraryEl = document.getElementById('itinerary');
+  const itemEls = [];
+
+  route.forEach((node, i) => {
+    const item = document.createElement('div');
+    item.className = 'itinerary-item';
+    item.setAttribute('role', 'button');
+    item.setAttribute('tabindex', '0');
+
+    if (i === 0) {
+      item.innerHTML = `
+        <div class="itinerary-marker">${i + 1}</div>
+        <div class="itinerary-body">
+          <div class="itinerary-row1">
+            <span class="itinerary-name">${node.name}</span>
+            <span class="itinerary-time">${new Date(ETA_DATA.departure_time_utc).toISOString().slice(0, 16).replace('T', ' ')}</span>
+          </div>
+          <div class="itinerary-meta">
+            <span class="meta-item"><i class="ph ph-navigation-arrow"></i>Departure</span>
+          </div>
+        </div>`;
+    } else {
+      const leg = legs[i - 1];
+      const isFallback = leg.wave_fallback_used || leg.wind_fallback_used;
+      const badge = isFallback
+        ? `<span class="badge badge-fallback"><i class="ph-fill ph-warning-circle"></i>Estimated</span>`
+        : `<span class="badge badge-live"><i class="ph-fill ph-broadcast"></i>Live</span>`;
+      item.innerHTML = `
+        <div class="itinerary-marker">${i + 1}</div>
+        <div class="itinerary-body">
+          <div class="itinerary-row1">
+            <span class="itinerary-name">${node.name}</span>
+            <span class="itinerary-time">${new Date(leg.node_arrival_utc).toISOString().slice(0, 16).replace('T', ' ')}</span>
+          </div>
+          <div class="itinerary-meta">
+            <span class="meta-item"><i class="ph ph-ruler"></i>${leg.distance_nm} nm</span>
+            <span class="meta-item"><i class="ph ph-waves"></i>${leg.wave_height_m} m</span>
+            <span class="meta-item"><i class="ph ph-gauge"></i>${leg.effective_speed_kn} kn</span>
+            <span class="meta-item"><i class="ph ph-hourglass-medium"></i>${leg.congestion_wait_hours} h wait</span>
+          </div>
+          ${badge}
+        </div>`;
+    }
+
+    function activate() { setActive(i); }
+    item.addEventListener('click', activate);
+    item.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
+    });
+
+    itineraryEl.appendChild(item);
+    itemEls.push(item);
+  });
+
+  // The map container's size isn't committed by the flex layout until after
+  // this script runs, so fitBounds computed against it right away picks a
+  // bogus (max) zoom. Deferring one frame lets layout settle first.
+  requestAnimationFrame(() => {
+    map.invalidateSize();
+    map.fitBounds(coords, { padding: [48, 48] });
+  });
+
+  function setActive(i) {
+    markers.forEach((m, idx) => m.setIcon(nodeIcon(idx, idx === i)));
+    itemEls.forEach((el, idx) => el.classList.toggle('active', idx === i));
+    map.flyTo([route[i].lat, route[i].lon], Math.max(map.getZoom(), 5), {
+      duration: reduceMotion ? 0 : 0.6,
+    });
+    markers[i].openPopup();
+  }
+</script>
+</body>
+</html>
