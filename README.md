@@ -1,9 +1,9 @@
-# Ship ETA Predictor — Rotterdam → JNPT (POC)
+# Ship ETA Predictor - Rotterdam → JNPT (POC)
 
 A proof-of-concept that predicts the ETA of a container ship sailing from
 Europe to India. It models the voyage as a route graph, pulls live weather
 per leg, applies a port-congestion table, and rolls it all up into a
-predicted arrival time — with a console report, a machine-readable JSON
+predicted arrival time - with a console report, a machine-readable JSON
 file, and a Leaflet dashboard.
 
 This is a POC for internal review, not a production system. See
@@ -11,20 +11,20 @@ This is a POC for internal review, not a production system. See
 
 ## What it does
 
-1. **Route** — Rotterdam (NL) → Strait of Gibraltar → Port Said → Suez →
+1. **Route** - Rotterdam (NL) → Strait of Gibraltar → Port Said → Suez →
    Jeddah (SA) → Nhava Sheva/JNPT (IN), modeled as a list of lat/lon nodes.
-2. **Distance** — haversine (great-circle) distance between consecutive
+2. **Distance** - haversine (great-circle) distance between consecutive
    nodes, in nautical miles, multiplied by a per-leg correction factor to
-   approximate real shipping-lane routing (a straight line is too short —
+   approximate real shipping-lane routing (a straight line is too short -
    e.g. the Suez Canal leg isn't a straight canal).
-3. **Weather** — live wave height (Open-Meteo Marine API) and wind speed
+3. **Weather** - live wave height (Open-Meteo Marine API) and wind speed
    (Open-Meteo Forecast API) sampled at each leg's midpoint, converted into
    a speed penalty (0.60x–1.00x depending on sea state, extra penalty for
    wind > 25kn). Falls back to typical values if a call fails or returns no
    data (e.g. no marine data exists inside the Suez Canal).
-4. **Congestion** — a static per-port wait-time table (Suez convoy queue,
+4. **Congestion** - a static per-port wait-time table (Suez convoy queue,
    canal transit, JNPT anchorage, Rotterdam departure prep).
-5. **ETA** — `effective_speed = 16kn × weather_factor`,
+5. **ETA** - `effective_speed = 16kn × weather_factor`,
    `leg_time = distance / effective_speed + congestion_wait`, summed from
    departure (now, UTC) across all legs.
 
@@ -39,9 +39,9 @@ python eta_predictor.py
 
 This prints a per-leg console report and writes two files:
 
-- **`eta_result.json`** — full machine-readable breakdown (route, per-leg
+- **`eta_result.json`** - full machine-readable breakdown (route, per-leg
   distance/weather/speed/timing, totals)
-- **`dashboard.html`** — a single-file Leaflet dashboard, generated from
+- **`dashboard.html`** - a single-file Leaflet dashboard, generated from
   `dashboard_template.html` with the JSON data embedded inline (so it opens
   directly via `file://`, no server or build step needed)
 
@@ -51,8 +51,8 @@ This prints a per-leg console report and writes two files:
 |---|---|
 | `eta_predictor.py` | Route graph, distance/weather/congestion model, console report, JSON + dashboard generation |
 | `dashboard_template.html` | Dashboard layout/styling with a `__ETA_DATA_JSON__` placeholder |
-| `dashboard.html` | Generated output — open this in a browser |
-| `eta_result.json` | Generated output — the same voyage data as JSON |
+| `dashboard.html` | Generated output - open this in a browser |
+| `eta_result.json` | Generated output - the same voyage data as JSON |
 
 ## Dashboard
 
@@ -73,15 +73,15 @@ new node isn't listed in `CONGESTION_HOURS`, it defaults to no wait.
 
 Simplifications made for this POC, and what they'd be replaced by:
 
-- **Vessel position** — static route nodes → live AIS position feed
+- **Vessel position** - static route nodes → live AIS position feed
   (MarineTraffic / VesselFinder API), with the route re-planned around the
   vessel's actual position and any live no-go zones.
-- **Port congestion** — static hours table → MarineTraffic Port Congestion
+- **Port congestion** - static hours table → MarineTraffic Port Congestion
   API or AIS anchorage-dwell-time analytics, refreshed live.
-- **Speed model** — one constant base speed + weather factor applied
+- **Speed model** - one constant base speed + weather factor applied
   uniformly → a vessel-specific speed-loss curve (or a small ML model
   trained on that vessel's noon-report history).
-- **Weather sampling** — one midpoint per leg (simple lat/lon average, which
+- **Weather sampling** - one midpoint per leg (simple lat/lon average, which
   can land on land for long legs) → several sample points along the actual
   great-circle track.
 

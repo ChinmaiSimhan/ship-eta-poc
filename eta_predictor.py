@@ -1,5 +1,5 @@
 """
-Container ship ETA predictor — Europe -> India POC.
+Container ship ETA predictor - Europe -> India POC.
 
 Models one voyage (Rotterdam -> JNPT) as a route graph of lat/lon nodes,
 pulls live wave/wind data per leg from Open-Meteo, applies a simple
@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 # ---------------------------------------------------------------------------
-# 1. Route graph — add/remove nodes here to reconfigure the voyage.
+# 1. Route graph - add/remove nodes here to reconfigure the voyage.
 #    PRODUCTION: node positions would come from a live AIS feed
 #    (MarineTraffic / VesselFinder API) instead of a static list, and the
 #    route itself could be dynamically re-planned around live no-go zones.
@@ -49,7 +49,7 @@ LEG_CORRECTIONS = {
 DEFAULT_LEG_CORRECTION = 1.08
 
 # Port/canal congestion wait, in hours, applied when the ship ARRIVES at a
-# node (except Rotterdam, which is the origin — see below). Static defaults
+# node (except Rotterdam, which is the origin - see below). Static defaults
 # for this POC.
 # PRODUCTION: replace with the MarineTraffic Port Congestion API or AIS
 # anchorage-dwell-time analytics (median time vessels spend at anchor before
@@ -111,7 +111,7 @@ def fetch_wave_height_m(lat, lon):
         idx = _closest_hour_index(hourly["time"])
         val = hourly["wave_height"][idx]
         if val is None:
-            # Marine API has no data here (e.g. inland canal water) — fall back.
+            # Marine API has no data here (e.g. inland canal water) - fall back.
             return FALLBACK_WAVE_M, True
         return float(val), False
     except Exception:
@@ -232,7 +232,7 @@ def build_voyage(route, departure_time_utc):
 # ---------------------------------------------------------------------------
 def print_report(route, legs, total_distance_nm, departure_time_utc, final_eta_utc):
     print("=" * 78)
-    print("CONTAINER SHIP ETA PREDICTION — Rotterdam -> Nhava Sheva/JNPT")
+    print("CONTAINER SHIP ETA PREDICTION - Rotterdam -> Nhava Sheva/JNPT")
     print("=" * 78)
     print(f"Departure (UTC): {departure_time_utc.isoformat()}")
     print(f"Base speed:      {BASE_SPEED_KN:.1f} kn")
